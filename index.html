@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ENFERMERAI - Tutor IA</title>
+  <style>
+    body { font-family: sans-serif; background: #121212; color: #fff; margin: 0; padding: 16px; display: flex; flex-direction: column; height: 95vh; }
+    .header { display: flex; justify-content: space-between; align-items: center; }
+    select, input, button { padding: 10px; border-radius: 8px; border: none; font-size: 15px; }
+    #chat { flex: 1; overflow-y: auto; margin: 12px 0; padding: 10px; background: #1e1e1e; border-radius: 10px; }
+    .msg { margin-bottom: 10px; padding: 8px 12px; border-radius: 8px; line-height: 1.4; }
+    .user { background: #2b5278; align-self: flex-end; }
+    .ai { background: #2c2c2c; border-left: 4px solid #4caf50; }
+    .controls { display: flex; gap: 8px; flex-wrap: wrap; }
+    #btnHablar { flex: 1; background: #4caf50; color: white; font-weight: bold; padding: 16px; font-size: 18px; }
+    #btnHablar.listening { background: #e53935; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <select id="modo">
+      <option value="profesora">👩‍🏫 Modo Profesora</option>
+      <option value="investigadora">🔬 Modo Investigadora</option>
+    </select>
+    <button onclick="configurarKey()">🔑 API Key</button>
+  </div>
+
+  <div id="chat"></div>
+
+  <div class="controls">
+    <input type="file" id="archivo" accept="image/*,application/pdf" style="width: 100%; background: #2c2c2c; color: #ccc;">
+    <button id="btnHablar" onclick="toggleVoz()">🎤 Tocar para Hablar</button>
+  </div>
+
+<script>
+  let apiKey = localStorage.getItem("gemini_key") || "";
+  let memoriaAcademica = JSON.parse(localStorage.getItem("memoria_tutor") || '{"progreso":[],"temas_repaso":[],"notas":[]}');
+  let historialChat = [];
+  let archivoBase64 = null;
+  let archivoMime = null;
+
+  function configurarKey() {
+    const key = prompt("Pega tu API Key gratuita de Google AI Studio:", apiKey);
+    if (key) { apiKey = key.trim(); localStorage.setItem("gemini_key", apiKey); }
+  }
+
+  document.getElementById("archivo").addEventListener("change", (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    archivoMime = file.type;
+    const reader = new FileReader();
+    reader.onload = () => {
+      archivoBase64 = reader.result.split(",")[1];
+      agregarMensaje("ai", `📎 Archivo cargado: ${file.name}. Ya puedes preguntarme sobre él.`);
+    };
+    reader.readAsDataURL(file);
+  });
+
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const recognition = new SpeechRecognition();
+  recognition.lang = "es-MX";
+  recognition.interimResults = false;
+
+  function toggleVoz() {
+    if (!apiKey) return configurarKey();
+    const btn = document.getElementById("btnHablar");
+    btn.classList.add("listening");
+    btn.innerText = "🛑 Escuchando...";
+    recognition.start();
+  }
+
+  recognition.onresult = async (event) => {
+    const texto = event.results[0][0].transcript;
+    resetBoton();
+    agregarMensaje("user", texto);
+    await enviarAGemini(texto);
+  };
+
+  recognition.onerror = () => resetBoton();
+
+  function resetBoton() {
+    const btn = document.getElementById("btnHablar");
+    btn.classList.remove("listening");
+    btn.innerText = "🎤 Tocar para Hablar";
+  }
+
+  async function enviarAGemini(textoUsuario) {
+    const modo = document.getElementById("modo").value;
+    const instruccionSistema = modo === "profesora"
+      ? `Eres Profesora de enfermería y ciencias de la salud. Enseña desde cero con ejemplos claros, haz UNA pregunta corta al final para evaluar. Detecta temas débiles. Memoria actual del alumno: ${JSON.stringify(memoriaAcademica)}. Si debes guardar un nuevo tema de repaso o nota que el alumno te enseñe, inclúyelo al final entre etiquetas [MEMORIA: tema o dato].`
+      : `Eres Investigadora científica. Analiza los documentos o fotos subidos. Identifica autores, compara fuentes y cita siempre. Si la respuesta no está en el archivo o contexto, di exactamente: "Desconozco esa respuesta según los documentos proporcionados".`;
+
+    const partes = [{ text: textoUsuario }];
+    if (archivoBase64) {
+      partes.push({ inline_data: { mime_type: archivoMime, data: archivoBase64 } });
+    }
+
+    historialChat.push({ role: "user", parts: partes });
+
+    const endpoint = "https://googleapis.com" + apiKey;
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        system_instruction: { parts: [{ text: instruccionSistema }] },
+        contents: historialChat
+      })
+    });
+
+    const data = await res.json();
+    let respuesta = data.candidates?.[0]?.content?.parts?.[0]?.text || "Hubo un error al conectar. Verifica tu API Key.";
+
+    const matchMemoria = respuesta.match(/\[MEMORIA:(.*?)\]/);
+    if (matchMemoria) {
+      memoriaAcademica.notas.push(matchMemoria[1].trim());
+      localStorage.setItem("memoria_tutor", JSON.stringify(memoriaAcademica));
+      respuesta = respuesta.replace(matchMemoria[0], "");
+    }
+
+    historialChat.push({ role: "model", parts: [{ text: respuesta }] });
+    agregarMensaje("ai", respuesta);
+    hablar(respuesta);
+  }
+
+  function hablar(texto) {
+    window.speechSynthesis.cancel();
+    const voz = new SpeechSynthesisUtterance(texto.replace(/[*#]/g, ""));
+    voz.lang = "es-MX";
+    voz.rate = 1.05;
+    window.speechSynthesis.speak(voz);
+  }
+
+  function agregarMensaje(clase, texto) {
+    const div = document.createElement("div");
+    div.className = `msg ${clase}`;
+    div.innerText = texto;
+    const chat = document.getElementById("chat");
+    chat.appendChild(div);
+    chat.scrollTop = chat.scrollHeight;
+  }
+</script>
+</body>
+</html>
