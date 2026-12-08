@@ -154,10 +154,14 @@ button {
   <option value="investigadora">🔬 Modo Investigadora</option>
 </select>
 
-<button id="btnKey" onclick="configurarKey()">
-🔑 API Key
-</button>
-
+<div style="display:flex; gap:5px;">
+  <input
+    id="apiKeyInput"
+    type="password"
+    placeholder="Introduce tu API Key"
+    style="width:140px;"
+  >
+  <button onclick="guardarApiKey()">💾 Guardar</button>
 </div>
 
 <div id="chat">
@@ -213,7 +217,13 @@ EnfermerAI está listo.
 
 const MODELO = "gemini-3.8-flash";
 
-let apiKey = localStorage.getItem("gemini_key") || "";
+let apiKey = "";
+
+try {
+    let apiKey = "";
+} catch (error) {
+    console.error("Error recuperando API Key:", error);
+}
 
 let memoriaAcademica = JSON.parse(
   localStorage.getItem("memoria_tutor") ||
@@ -233,25 +243,57 @@ let procesando = false;
 // API KEY
 // ===================================
 
-function configurarKey() {
+function cargarApiKey() {
+    try {
+        apiKey = localStorage.getItem("gemini_key") || "";
 
-  const key = prompt(
-    "Introduce tu API Key de Google AI Studio:",
-    ""
-  );
+        const campo = document.getElementById("apiKeyInput");
 
-  if (key && key.trim()) {
+        if (campo) {
+            campo.value = apiKey;
+        }
+    } catch (error) {
+        console.error(error);
+    }
+}
 
-    apiKey = key.trim();
+function guardarApiKey() {
+    const campo = document.getElementById("apiKeyInput");
+    const clave = campo.value.trim();
 
-    localStorage.setItem("gemini_key", apiKey);
+    if (!clave) {
+        alert("Introduce tu API Key.");
+        return;
+    }
 
-    mostrarMensaje(
-      "ai",
-      "✅ API Key guardada en este navegador."
-    );
+    try {
+        localStorage.setItem("gemini_key", clave);
+        apiKey = clave;
 
-  }
+        if (localStorage.getItem("gemini_key") === clave) {
+            alert("API Key guardada correctamente.");
+        }
+    } catch (error) {
+        alert("No se pudo guardar la API Key.");
+    }
+}
+
+cargarApiKey();
+
+    try {
+        localStorage.setItem("gemini_key", key.trim());
+
+        apiKey = localStorage.getItem("gemini_key");
+
+        if (apiKey === key.trim()) {
+            agregarMensaje("ai", "✅ API Key guardada correctamente.");
+        } else {
+            agregarMensaje("ai", "❌ No se pudo verificar el almacenamiento.");
+        }
+
+    } catch (error) {
+        agregarMensaje("ai", "❌ El navegador bloqueó el almacenamiento.");
+    }
 }
 
 // ===================================
@@ -441,11 +483,9 @@ async function enviarPregunta() {
   if (!texto) return;
 
   if (!apiKey) {
-
-    configurarKey();
-
-    if (!apiKey) return;
-
+    alert("Primero introduce tu API Key.");
+    document.getElementById("apiKeyInput").focus();
+    return;
   }
 
   if (procesando) return;
