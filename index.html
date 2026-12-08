@@ -219,11 +219,10 @@ const MODELO = "gemini-3.8-flash";
 
 let apiKey = "";
 
-try {
-    let apiKey = "";
-} catch (error) {
-    console.error("Error recuperando API Key:", error);
-}
+let memoriaAcademica = JSON.parse(
+    localStorage.getItem("memoria_tutor") ||
+    '{"progreso":[],"temas_repaso":[],"notas":[]}'
+);
 
 let memoriaAcademica = JSON.parse(
   localStorage.getItem("memoria_tutor") ||
