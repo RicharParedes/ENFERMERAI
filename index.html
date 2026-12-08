@@ -86,7 +86,82 @@
     btn.innerText = "🎤 Tocar para Hablar";
   }
 
-  async function enviarAGemini(textoUsuario) {
+async function enviarAGemini(textoUsuario) {
+  const modo = document.getElementById("modo").value;
+
+  const instruccionSistema = modo === "profesora"
+    ? `Eres EnfermerAI, profesora especializada en enfermería.
+       Explica desde cero, utiliza ejemplos y evalúa el aprendizaje.
+       Fundamenta tus respuestas en los documentos proporcionados.
+       Distingue información documentada de conocimientos generales.
+       Memoria del alumno: ${JSON.stringify(memoriaAcademica)}`
+    : `Eres EnfermerAI, investigadora científica.
+       Analiza los documentos proporcionados.
+       Identifica autores, capítulos y fuentes.
+       No inventes referencias ni páginas.
+       Si desconoces una respuesta, reconócelo.`;
+
+  const partes = [{ text: textoUsuario }];
+
+  if (archivoBase64) {
+    partes.push({
+      inline_data: {
+        mime_type: archivoMime,
+        data: archivoBase64
+      }
+    });
+  }
+
+  historialChat.push({
+    role: "user",
+    parts: partes
+  });
+
+  agregarMensaje("ai", "⏳ Analizando tu pregunta...");
+
+  try {
+    const endpoint =
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
+
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey
+      },
+      body: JSON.stringify({
+        system_instruction: {
+          parts: [{ text: instruccionSistema }]
+        },
+        contents: historialChat
+      })
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(data.error?.message || "Error de conexión");
+    }
+
+    const respuesta =
+      data.candidates?.[0]?.content?.parts
+        ?.map(p => p.text || "")
+        .join("\n")
+      || "No se obtuvo una respuesta.";
+
+    historialChat.push({
+      role: "model",
+      parts: [{ text: respuesta }]
+    });
+
+    agregarMensaje("ai", respuesta);
+    hablar(respuesta);
+
+  } catch (error) {
+    agregarMensaje("ai", "Error: " + error.message);
+    historialChat.pop();
+  }
+            }
     const modo = document.getElementById("modo").value;
     const instruccionSistema = modo === "profesora"
       ? `Eres Profesora de enfermería y ciencias de la salud. Enseña desde cero con ejemplos claros, haz UNA pregunta corta al final para evaluar. Detecta temas débiles. Memoria actual del alumno: ${JSON.stringify(memoriaAcademica)}. Si debes guardar un nuevo tema de repaso o nota que el alumno te enseñe, inclúyelo al final entre etiquetas [MEMORIA: tema o dato].`
@@ -99,7 +174,7 @@
 
     historialChat.push({ role: "user", parts: partes });
 
-    const endpoint = "https://googleapis.com" + apiKey;
+    const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
     const res = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
