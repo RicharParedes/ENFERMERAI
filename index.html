@@ -1,220 +1,818 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ENFERMERAI - Tutor IA</title>
-  <style>
-    body { font-family: sans-serif; background: #121212; color: #fff; margin: 0; padding: 16px; display: flex; flex-direction: column; height: 95vh; }
-    .header { display: flex; justify-content: space-between; align-items: center; }
-    select, input, button { padding: 10px; border-radius: 8px; border: none; font-size: 15px; }
-    #chat { flex: 1; overflow-y: auto; margin: 12px 0; padding: 10px; background: #1e1e1e; border-radius: 10px; }
-    .msg { margin-bottom: 10px; padding: 8px 12px; border-radius: 8px; line-height: 1.4; }
-    .user { background: #2b5278; align-self: flex-end; }
-    .ai { background: #2c2c2c; border-left: 4px solid #4caf50; }
-    .controls { display: flex; gap: 8px; flex-wrap: wrap; }
-    #btnHablar { flex: 1; background: #4caf50; color: white; font-weight: bold; padding: 16px; font-size: 18px; }
-    #btnHablar.listening { background: #e53935; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>EnfermerAI - Tutor Inteligente</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  background: #121212;
+  color: white;
+  margin: 0;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+}
+
+select, button, input {
+  padding: 12px;
+  border-radius: 9px;
+  border: none;
+  font-size: 15px;
+}
+
+select {
+  flex: 1;
+  background: #eee;
+}
+
+button {
+  cursor: pointer;
+}
+
+#btnKey {
+  background: #eee;
+}
+
+#chat {
+  flex: 1;
+  overflow-y: auto;
+  margin: 14px 0;
+  padding: 12px;
+  background: #1e1e1e;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.msg {
+  padding: 12px;
+  border-radius: 10px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.user {
+  background: #245580;
+  align-self: flex-end;
+  max-width: 90%;
+}
+
+.ai {
+  background: #303030;
+  border-left: 4px solid #4caf50;
+  align-self: stretch;
+}
+
+.error {
+  border-left-color: #e53935;
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+#archivo {
+  width: 100%;
+  background: #292929;
+  color: white;
+}
+
+#pregunta {
+  width: 100%;
+  background: #292929;
+  color: white;
+  border: 1px solid #555;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
+#btnEnviar {
+  flex: 2;
+  background: #4caf50;
+  color: white;
+  font-weight: bold;
+}
+
+#btnHablar {
+  flex: 1;
+  background: #2875ad;
+  color: white;
+  font-weight: bold;
+}
+
+#btnHablar.listening {
+  background: #e53935;
+}
+
+#btnEnviar:disabled {
+  opacity: .5;
+}
+
+.status {
+  color: #aaa;
+  font-size: 12px;
+  text-align: center;
+  padding: 5px;
+}
+
+#archivoNombre {
+  font-size: 12px;
+  color: #9ccc65;
+}
+</style>
 </head>
+
 <body>
 
-  <div class="header">
-    <select id="modo">
-      <option value="profesora">👩‍🏫 Modo Profesora</option>
-      <option value="investigadora">🔬 Modo Investigadora</option>
-    </select>
-    <button onclick="configurarKey()">🔑 API Key</button>
-  </div>
+<div class="header">
 
-  <div id="chat"></div>
+<select id="modo">
+  <option value="profesora">👩‍🏫 Modo Profesora</option>
+  <option value="investigadora">🔬 Modo Investigadora</option>
+</select>
 
-  <div class="controls">
-    <input type="file" id="archivo" accept="image/*,application/pdf" style="width: 100%; background: #2c2c2c; color: #ccc;">
-    <button id="btnHablar" onclick="toggleVoz()">🎤 Tocar para Hablar</button>
+<button id="btnKey" onclick="configurarKey()">
+🔑 API Key
+</button>
+
+</div>
+
+<div id="chat">
+  <div class="msg ai">
+    🩺 Bienvenido a EnfermerAI.
+
+    Soy tu asistente educativo especializado en enfermería.
+
+    Puedes preguntarme, cargar libros o utilizar el micrófono.
   </div>
+</div>
+
+<div class="controls">
+
+<input
+  type="file"
+  id="archivo"
+  accept="application/pdf,image/png,image/jpeg,image/webp"
+>
+
+<div id="archivoNombre"></div>
+
+<input
+  type="text"
+  id="pregunta"
+  placeholder="Escribe tu pregunta..."
+  autocomplete="off"
+>
+
+<div class="actions">
+
+<button id="btnEnviar" onclick="enviarPregunta()">
+  📩 Enviar pregunta
+</button>
+
+<button id="btnHablar" onclick="toggleVoz()">
+  🎤 Hablar
+</button>
+
+</div>
+
+<div class="status" id="estado">
+EnfermerAI está listo.
+</div>
+
+</div>
 
 <script>
-  let apiKey = localStorage.getItem("gemini_key") || "";
-  let memoriaAcademica = JSON.parse(localStorage.getItem("memoria_tutor") || '{"progreso":[],"temas_repaso":[],"notas":[]}');
-  let historialChat = [];
-  let archivoBase64 = null;
-  let archivoMime = null;
 
-  function configurarKey() {
-    const key = prompt("Pega tu API Key gratuita de Google AI Studio:", apiKey);
-    if (key) { apiKey = key.trim(); localStorage.setItem("gemini_key", apiKey); }
+// ===================================
+// CONFIGURACIÓN
+// ===================================
+
+const MODELO = "gemini-3.8-flash";
+
+let apiKey = localStorage.getItem("gemini_key") || "";
+
+let memoriaAcademica = JSON.parse(
+  localStorage.getItem("memoria_tutor") ||
+  '{"progreso":[],"temas_repaso":[],"notas":[]}'
+);
+
+let historialChat = [];
+
+let archivoBase64 = null;
+let archivoMime = null;
+let archivoNombre = null;
+let archivoPendiente = false;
+
+let procesando = false;
+
+// ===================================
+// API KEY
+// ===================================
+
+function configurarKey() {
+
+  const key = prompt(
+    "Introduce tu API Key de Google AI Studio:",
+    ""
+  );
+
+  if (key && key.trim()) {
+
+    apiKey = key.trim();
+
+    localStorage.setItem("gemini_key", apiKey);
+
+    mostrarMensaje(
+      "ai",
+      "✅ API Key guardada en este navegador."
+    );
+
+  }
+}
+
+// ===================================
+// ELEMENTOS
+// ===================================
+
+const chat = document.getElementById("chat");
+
+const pregunta = document.getElementById("pregunta");
+
+const estado = document.getElementById("estado");
+
+const btnEnviar = document.getElementById("btnEnviar");
+
+// ===================================
+// MENSAJES
+// ===================================
+
+function mostrarMensaje(tipo, texto, error = false) {
+
+  const div = document.createElement("div");
+
+  div.className = "msg " + tipo;
+
+  if (error) {
+    div.classList.add("error");
   }
 
-  document.getElementById("archivo").addEventListener("change", (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
+  div.textContent = texto;
+
+  chat.appendChild(div);
+
+  chat.scrollTop = chat.scrollHeight;
+
+  return div;
+}
+
+// ===================================
+// CARGAR DOCUMENTOS
+// ===================================
+
+document.getElementById("archivo")
+.addEventListener("change", function(e) {
+
+  const file = e.target.files[0];
+
+  if (!file) return;
+
+  const tiposPermitidos = [
+    "application/pdf",
+    "image/png",
+    "image/jpeg",
+    "image/webp"
+  ];
+
+  if (!tiposPermitidos.includes(file.type)) {
+
+    mostrarMensaje(
+      "ai",
+      "⚠️ Formato no permitido. Utiliza PDF o imágenes."
+    );
+
+    e.target.value = "";
+
+    return;
+  }
+
+  if (file.size > 15 * 1024 * 1024) {
+
+    mostrarMensaje(
+      "ai",
+      "⚠️ El archivo supera los 15 MB. Prueba con uno más pequeño."
+    );
+
+    e.target.value = "";
+
+    return;
+  }
+
+  estado.textContent = "Leyendo documento...";
+
+  const reader = new FileReader();
+
+  reader.onload = function() {
+
+    archivoBase64 = reader.result.split(",")[1];
+
     archivoMime = file.type;
-    const reader = new FileReader();
-    reader.onload = () => {
-      archivoBase64 = reader.result.split(",")[1];
-      agregarMensaje("ai", `📎 Archivo cargado: ${file.name}. Ya puedes preguntarme sobre él.`);
-    };
-    reader.readAsDataURL(file);
-  });
 
-  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const recognition = new SpeechRecognition();
-  recognition.lang = "es-MX";
-  recognition.interimResults = false;
+    archivoNombre = file.name;
 
-  function toggleVoz() {
-    if (!apiKey) return configurarKey();
-    const btn = document.getElementById("btnHablar");
-    btn.classList.add("listening");
-    btn.innerText = "🛑 Escuchando...";
-    recognition.start();
-  }
+    archivoPendiente = true;
 
-  recognition.onresult = async (event) => {
-    const texto = event.results[0][0].transcript;
-    resetBoton();
-    agregarMensaje("user", texto);
-    await enviarAGemini(texto);
+    document.getElementById("archivoNombre").textContent =
+      "📚 Documento seleccionado: " + file.name;
+
+    mostrarMensaje(
+      "ai",
+      "📎 Archivo cargado: " + file.name +
+      ". Ahora puedes preguntarme sobre su contenido."
+    );
+
+    estado.textContent = "Documento preparado.";
+
   };
 
-  recognition.onerror = () => resetBoton();
+  reader.onerror = function() {
 
-  function resetBoton() {
-    const btn = document.getElementById("btnHablar");
-    btn.classList.remove("listening");
-    btn.innerText = "🎤 Tocar para Hablar";
-  }
+    estado.textContent = "Error leyendo el documento.";
 
-async function enviarAGemini(textoUsuario) {
+  };
+
+  reader.readAsDataURL(file);
+
+});
+
+// ===================================
+// INSTRUCCIONES DEL AGENTE
+// ===================================
+
+function obtenerInstruccion() {
+
   const modo = document.getElementById("modo").value;
 
-  const instruccionSistema = modo === "profesora"
-    ? `Eres EnfermerAI, profesora especializada en enfermería.
-       Explica desde cero, utiliza ejemplos y evalúa el aprendizaje.
-       Fundamenta tus respuestas en los documentos proporcionados.
-       Distingue información documentada de conocimientos generales.
-       Memoria del alumno: ${JSON.stringify(memoriaAcademica)}`
-    : `Eres EnfermerAI, investigadora científica.
-       Analiza los documentos proporcionados.
-       Identifica autores, capítulos y fuentes.
-       No inventes referencias ni páginas.
-       Si desconoces una respuesta, reconócelo.`;
+  if (modo === "profesora") {
 
-  const partes = [{ text: textoUsuario }];
+    return `
+Eres EnfermerAI, una profesora especializada
+en enfermería y ciencias de la salud.
 
-  if (archivoBase64) {
-    partes.push({
-      inline_data: {
-        mime_type: archivoMime,
-        data: archivoBase64
-      }
-    });
+Tu función es enseñar a estudiantes de enfermería.
+
+REGLAS:
+
+1. Explica los conceptos de manera clara.
+2. Utiliza ejemplos educativos.
+3. Organiza la información por temas.
+4. Explica los términos médicos.
+5. Formula una pregunta de evaluación al final.
+6. Distingue los datos del documento de tus conocimientos generales.
+7. No inventes referencias bibliográficas.
+8. No inventes páginas ni capítulos.
+9. Cuando la información no esté disponible,
+   reconoce que no aparece en el documento.
+
+Memoria académica:
+${JSON.stringify(memoriaAcademica)}
+
+Prioriza la seguridad del paciente y las fuentes científicas.
+No sustituyas el juicio de profesionales sanitarios.
+`;
+
   }
 
-  historialChat.push({
-    role: "user",
-    parts: partes
-  });
+  return `
+Eres EnfermerAI en modo investigadora científica.
 
-  agregarMensaje("ai", "⏳ Analizando tu pregunta...");
+Tu función es analizar libros, documentos e imágenes
+relacionados con enfermería y ciencias de la salud.
+
+REGLAS:
+
+1. Identifica los temas principales.
+2. Reconoce autores y títulos cuando estén disponibles.
+3. Resume la información sin inventar datos.
+4. Compara conceptos cuando se solicite.
+5. Identifica las fuentes documentales.
+6. Cita páginas únicamente cuando puedas verificarlas.
+7. No inventes autores, referencias ni capítulos.
+8. Diferencia los datos del documento de tus conocimientos.
+9. Si no encuentras una respuesta en el documento,
+   dilo claramente.
+
+Prioriza la evidencia científica y la precisión.
+`;
+
+}
+
+// ===================================
+// ENVIAR PREGUNTA
+// ===================================
+
+async function enviarPregunta() {
+
+  const texto = pregunta.value.trim();
+
+  if (!texto) return;
+
+  if (!apiKey) {
+
+    configurarKey();
+
+    if (!apiKey) return;
+
+  }
+
+  if (procesando) return;
+
+  pregunta.value = "";
+
+  mostrarMensaje("user", texto);
+
+  await enviarAGemini(texto);
+
+}
+
+// ===================================
+// CONEXIÓN CON GEMINI
+// ===================================
+
+async function enviarAGemini(textoUsuario) {
+
+  procesando = true;
+
+  btnEnviar.disabled = true;
+
+  estado.textContent = "🧠 Analizando información...";
+
+  const mensajeCarga = mostrarMensaje(
+    "ai",
+    "⏳ EnfermerAI está pensando..."
+  );
+
+  const partes = [
+    { text: textoUsuario }
+  ];
+
+  // Adjuntar documento a la primera consulta.
+  // Después queda incluido en el historial.
+
+  if (archivoBase64 && archivoPendiente) {
+
+    partes.push({
+
+      inlineData: {
+
+        mimeType: archivoMime,
+
+        data: archivoBase64
+
+      }
+
+    });
+
+  }
+
+  const mensajeUsuario = {
+
+    role: "user",
+
+    parts: partes
+
+  };
+
+  historialChat.push(mensajeUsuario);
+
+  if (archivoPendiente) {
+
+    archivoPendiente = false;
+
+  }
 
   try {
-    const endpoint =
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
 
-    const res = await fetch(endpoint, {
+    const endpoint =
+      "https://generativelanguage.googleapis.com/v1beta/models/" +
+      MODELO +
+      ":generateContent";
+
+    const respuestaHTTP = await fetch(endpoint, {
+
       method: "POST",
+
       headers: {
+
         "Content-Type": "application/json",
+
         "x-goog-api-key": apiKey
+
       },
+
       body: JSON.stringify({
-        system_instruction: {
-          parts: [{ text: instruccionSistema }]
+
+        systemInstruction: {
+
+          parts: [
+
+            { text: obtenerInstruccion() }
+
+          ]
+
         },
-        contents: historialChat
+
+        contents: historialChat,
+
+        generationConfig: {
+
+          temperature: 0.3,
+
+          maxOutputTokens: 2048
+
+        }
+
       })
+
     });
 
-    const data = await res.json();
+    const data = await respuestaHTTP.json();
 
-    if (!res.ok) {
-      throw new Error(data.error?.message || "Error de conexión");
+    if (!respuestaHTTP.ok) {
+
+      throw new Error(
+        data.error?.message ||
+        "Error HTTP " + respuestaHTTP.status
+      );
+
     }
 
-    const respuesta =
-      data.candidates?.[0]?.content?.parts
-        ?.map(p => p.text || "")
-        .join("\n")
-      || "No se obtuvo una respuesta.";
+    const respuesta = data.candidates?.[0]?.content?.parts
+      ?.map(p => p.text || "")
+      .join("\n")
+      .trim();
+
+    if (!respuesta) {
+
+      throw new Error(
+        "Gemini no devolvió una respuesta. Intenta nuevamente."
+      );
+
+    }
 
     historialChat.push({
+
       role: "model",
-      parts: [{ text: respuesta }]
+
+      parts: [
+
+        { text: respuesta }
+
+      ]
+
     });
 
-    agregarMensaje("ai", respuesta);
+    mensajeCarga.remove();
+
+    mostrarMensaje("ai", respuesta);
+
+    estado.textContent = "Respuesta recibida.";
+
     hablar(respuesta);
 
-  } catch (error) {
-    agregarMensaje("ai", "Error: " + error.message);
-    historialChat.pop();
-  }
-            }
-    const modo = document.getElementById("modo").value;
-    const instruccionSistema = modo === "profesora"
-      ? `Eres Profesora de enfermería y ciencias de la salud. Enseña desde cero con ejemplos claros, haz UNA pregunta corta al final para evaluar. Detecta temas débiles. Memoria actual del alumno: ${JSON.stringify(memoriaAcademica)}. Si debes guardar un nuevo tema de repaso o nota que el alumno te enseñe, inclúyelo al final entre etiquetas [MEMORIA: tema o dato].`
-      : `Eres Investigadora científica. Analiza los documentos o fotos subidos. Identifica autores, compara fuentes y cita siempre. Si la respuesta no está en el archivo o contexto, di exactamente: "Desconozco esa respuesta según los documentos proporcionados".`;
+    // Memoria académica básica
 
-    const partes = [{ text: textoUsuario }];
-    if (archivoBase64) {
-      partes.push({ inline_data: { mime_type: archivoMime, data: archivoBase64 } });
-    }
+    memoriaAcademica.progreso.push({
 
-    historialChat.push({ role: "user", parts: partes });
+      pregunta: textoUsuario,
 
-    const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
-    const res = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        system_instruction: { parts: [{ text: instruccionSistema }] },
-        contents: historialChat
-      })
+      fecha: new Date().toISOString()
+
     });
 
-    const data = await res.json();
-    let respuesta = data.candidates?.[0]?.content?.parts?.[0]?.text || "Hubo un error al conectar. Verifica tu API Key.";
+    localStorage.setItem(
+      "memoria_tutor",
+      JSON.stringify(memoriaAcademica)
+    );
 
-    const matchMemoria = respuesta.match(/\[MEMORIA:(.*?)\]/);
-    if (matchMemoria) {
-      memoriaAcademica.notas.push(matchMemoria[1].trim());
-      localStorage.setItem("memoria_tutor", JSON.stringify(memoriaAcademica));
-      respuesta = respuesta.replace(matchMemoria[0], "");
+  }
+
+  catch(error) {
+
+    mensajeCarga.remove();
+
+    mostrarMensaje(
+      "ai",
+      "⚠️ No pude completar la consulta.\n\n" +
+      error.message,
+      true
+    );
+
+    // Retirar la pregunta que falló
+
+    if (
+      historialChat.length &&
+      historialChat[historialChat.length - 1].role === "user"
+    ) {
+
+      historialChat.pop();
+
     }
 
-    historialChat.push({ role: "model", parts: [{ text: respuesta }] });
-    agregarMensaje("ai", respuesta);
-    hablar(respuesta);
+    estado.textContent = "Error de conexión.";
+
   }
 
-  function hablar(texto) {
-    window.speechSynthesis.cancel();
-    const voz = new SpeechSynthesisUtterance(texto.replace(/[*#]/g, ""));
-    voz.lang = "es-MX";
-    voz.rate = 1.05;
-    window.speechSynthesis.speak(voz);
+  finally {
+
+    procesando = false;
+
+    btnEnviar.disabled = false;
+
   }
 
-  function agregarMensaje(clase, texto) {
-    const div = document.createElement("div");
-    div.className = `msg ${clase}`;
-    div.innerText = texto;
-    const chat = document.getElementById("chat");
-    chat.appendChild(div);
-    chat.scrollTop = chat.scrollHeight;
+}
+
+// ===================================
+// TECLA ENTER
+// ===================================
+
+pregunta.addEventListener("keydown", function(e) {
+
+  if (e.key === "Enter") {
+
+    enviarPregunta();
+
   }
+
+});
+
+// ===================================
+// RECONOCIMIENTO DE VOZ
+// ===================================
+
+const SpeechRecognition =
+  window.SpeechRecognition ||
+  window.webkitSpeechRecognition;
+
+let recognition = null;
+
+let escuchando = false;
+
+if (SpeechRecognition) {
+
+  recognition = new SpeechRecognition();
+
+  recognition.lang = "es-MX";
+
+  recognition.interimResults = false;
+
+  recognition.continuous = false;
+
+  recognition.onstart = function() {
+
+    escuchando = true;
+
+    const btn = document.getElementById("btnHablar");
+
+    btn.classList.add("listening");
+
+    btn.textContent = "🛑 Escuchando...";
+
+    estado.textContent = "Escuchando tu pregunta...";
+
+  };
+
+  recognition.onresult = function(event) {
+
+    const texto =
+      event.results[0][0].transcript;
+
+    pregunta.value = texto;
+
+    enviarPregunta();
+
+  };
+
+  recognition.onerror = function(event) {
+
+    estado.textContent =
+      "Error de micrófono: " + event.error;
+
+    resetVoz();
+
+  };
+
+  recognition.onend = function() {
+
+    resetVoz();
+
+  };
+
+}
+
+function toggleVoz() {
+
+  if (!apiKey) {
+
+    configurarKey();
+
+    if (!apiKey) return;
+
+  }
+
+  if (!recognition) {
+
+    estado.textContent =
+      "Este navegador no admite reconocimiento de voz.";
+
+    return;
+
+  }
+
+  if (escuchando) {
+
+    recognition.stop();
+
+  } else {
+
+    try {
+
+      recognition.start();
+
+    }
+
+    catch(error) {
+
+      estado.textContent =
+        "No se pudo iniciar el micrófono.";
+
+    }
+
+  }
+
+}
+
+function resetVoz() {
+
+  escuchando = false;
+
+  const btn = document.getElementById("btnHablar");
+
+  btn.classList.remove("listening");
+
+  btn.textContent = "🎤 Hablar";
+
+}
+
+// ===================================
+// RESPUESTA HABLADA
+// ===================================
+
+function hablar(texto) {
+
+  if (!window.speechSynthesis) return;
+
+  window.speechSynthesis.cancel();
+
+  const voz = new SpeechSynthesisUtterance(
+
+    texto.replace(/[*#`]/g, "")
+
+  );
+
+  voz.lang = "es-MX";
+
+  voz.rate = 1;
+
+  window.speechSynthesis.speak(voz);
+
+}
+
 </script>
+
 </body>
 </html>
