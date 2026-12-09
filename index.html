@@ -12,14 +12,49 @@
 }
 
 body {
-  font-family: Arial, sans-serif;
-  background: #121212;
-  color: white;
-  margin: 0;
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  height: 100dvh;
+    font-family: sans-serif;
+    background: #121212;
+    color: #fff;
+    margin: 0;
+    padding: 16px;
+    display: flex;
+    flex-direction: column !important;
+    align-items: stretch;
+    width: 100%;
+    min-height: 100vh;
+    box-sizing: border-box;
+}
+
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    width: 100%;
+}
+
+#chat {
+    flex: 1;
+    min-height: 300px;
+    overflow-y: auto;
+    margin: 12px 0;
+    padding: 10px;
+    background: #1e1e1e;
+    border-radius: 10px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.controls {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+}
+
+#btnHablar {
+    width: 100%;
 }
 
 .header {
