@@ -255,11 +255,6 @@ const MODELO = "gemini-3.8-flash";
 let apiKey = "";
 
 let memoriaAcademica = JSON.parse(
-    localStorage.getItem("memoria_tutor") ||
-    '{"progreso":[],"temas_repaso":[],"notas":[]}'
-);
-
-let memoriaAcademica = JSON.parse(
   localStorage.getItem("memoria_tutor") ||
   '{"progreso":[],"temas_repaso":[],"notas":[]}'
 );
@@ -812,7 +807,7 @@ function toggleVoz() {
 
   if (!apiKey) {
 
-    configurarKey();
+    cargarApiKey();
 
     if (!apiKey) return;
 
