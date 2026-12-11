@@ -198,7 +198,17 @@ button {
   >
   <button onclick="guardarApiKey()">💾 Guardar</button>
 </div>
-
+  <div style="display:flex; gap:5px;">
+    <input
+      id="apiKeyInput"
+      type="password"
+      placeholder="Introduce tu API Key"
+      style="width:140px;"
+    >
+    <button onclick="guardarApiKey()">💾 Guardar</button>
+  </div>
+</div>
+  
 <div id="chat">
   <div class="msg ai">
     🩺 Bienvenido a EnfermerAI.
@@ -306,25 +316,6 @@ function guardarApiKey() {
         alert("No se pudo guardar la API Key.");
     }
 }
-
-cargarApiKey();
-
-    try {
-        localStorage.setItem("gemini_key", key.trim());
-
-        apiKey = localStorage.getItem("gemini_key");
-
-        if (apiKey === key.trim()) {
-            agregarMensaje("ai", "✅ API Key guardada correctamente.");
-        } else {
-            agregarMensaje("ai", "❌ No se pudo verificar el almacenamiento.");
-        }
-
-    } catch (error) {
-        agregarMensaje("ai", "❌ El navegador bloqueó el almacenamiento.");
-    }
-}
-
 // ===================================
 // ELEMENTOS
 // ===================================
@@ -727,6 +718,7 @@ async function enviarAGemini(textoUsuario) {
 
 // ===================================
 // TECLA ENTER
+
 // ===================================
 
 pregunta.addEventListener("keydown", function(e) {
@@ -856,7 +848,6 @@ function resetVoz() {
   btn.textContent = "🎤 Hablar";
 
 }
-
 // ===================================
 // RESPUESTA HABLADA
 // ===================================
